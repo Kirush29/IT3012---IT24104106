@@ -1,6 +1,7 @@
 # visual_grid_game.py
 import random
 import tkinter as tk  
+from agent import SearchAgent
 
 
 class VisualGridHuntGame:
@@ -16,6 +17,12 @@ class VisualGridHuntGame:
         "Left": (-1, 0)
     }
     # Add inside VisualGridHuntGame class
+    def is_done(self) -> bool:
+        return (
+            len(self.food_positions) == 0
+            or self.steps >= 200
+            or self.collision
+        )
 
     def turn_direction(self, direction, turn):
         index = self.DIRECTIONS.index(direction)
@@ -140,7 +147,11 @@ class VisualGridHuntGame:
                 tuple(opponent) for opponent in self.opponents
             ],
             "last_move_hit_wall": self.last_move_hit_wall,
-            "collision": self.collision
+            "collision": self.collision,
+            "agent_pos": tuple(self.agent_pos),
+            "grid_size": (self.width, self.height),
+            "walls": list(self.walls),
+            "all_food": list(self.food_positions),
         }
 
         # Replace execute_action() with this
@@ -148,6 +159,29 @@ class VisualGridHuntGame:
     def execute_action(self, action: str):
         self.steps += 1
         self.last_move_hit_wall = False
+
+        if action in ["Up", "Down", "Left", "Right"]:
+
+            dx, dy = self.DIRECTION_VECTORS[action]
+
+            next_position = (
+                self.agent_pos[0] + dx,
+                self.agent_pos[1] + dy
+            )
+
+            if self.is_blocked(next_position):
+
+                self.score -= 5
+                self.last_move_hit_wall = True
+
+            else:
+
+                self.agent_pos = [
+                    next_position[0],
+                    next_position[1]
+                ]
+
+                self.agent_facing = action
 
         if action == "TurnLeft":
             self.agent_facing = self.turn_direction(
@@ -370,7 +404,7 @@ class GridGameGUI:
 
         self.env = VisualGridHuntGame(width=width, height=height, num_food=num_food, num_opponents=num_opponents,
                                       custom_walls=walls)
-        self.agent = SimpleReflexAgent()
+        self.agent = SearchAgent()
         # Dynamically calculate cell size so the total canvas fits nicely within a 600x600 window ceiling
         max_canvas_dim = 600
         self.cell_size = max(20, min(max_canvas_dim // self.env.width, max_canvas_dim // self.env.height))
@@ -470,3 +504,4 @@ if __name__ == "__main__":
     # Try a larger grid size like 12x12 with 15 food and 3 opponents!
     app = GridGameGUI(root, width=12, height=12, num_food=15, num_opponents=2)
     root.mainloop()
+    
