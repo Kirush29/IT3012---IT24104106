@@ -1,12 +1,27 @@
 from collections import deque
 import heapq
-
+import math
 
 class SearchAgent:
 
     def __init__(self):
         self.plan = []
-        self.active_algo = "UCS"
+        self.active_algo = "AStar"  # Default algorithm
+    def manhattan_distance(self, pos, goal):
+            x1, y1 = pos
+            x2, y2 = goal
+
+            return abs(x1 - x2) + abs(y1 - y2)
+
+
+    def euclidean_distance(self, pos, goal):
+        x1, y1 = pos
+        x2, y2 = goal
+
+        return math.sqrt(
+            (x1 - x2) ** 2 +
+            (y1 - y2) ** 2
+        )
 
     def get_neighbors(self, state, grid_size, walls):
         x, y = state
@@ -136,7 +151,112 @@ class SearchAgent:
                     )
 
         return []
+    def astar_search(
+        self,
+        start_pos,
+        goal_pos,
+        walls,
+        grid_size,
+        heuristic_type="manhattan"
+    ):
 
+        frontier = []
+
+        reached_states = set()
+
+        # Choose heuristic
+        if heuristic_type == "euclidean":
+
+            h_start = self.euclidean_distance(
+                start_pos,
+                goal_pos
+            )
+
+        else:
+
+            h_start = self.manhattan_distance(
+                start_pos,
+                goal_pos
+            )
+
+        g_start = 0
+        f_start = g_start + h_start
+
+        # Tuple:
+        # (f_cost, g_cost, current_pos, path_taken)
+
+        heapq.heappush(
+            frontier,
+            (
+                f_start,
+                g_start,
+                start_pos,
+                []
+            )
+        )
+
+        while frontier:
+
+            f_cost, g_cost, current_pos, path_taken = (
+                heapq.heappop(frontier)
+            )
+
+            # Goal test
+            if current_pos == goal_pos:
+                return path_taken
+
+            # Skip if already explored
+            if current_pos in reached_states:
+                continue
+
+            reached_states.add(
+                current_pos
+            )
+
+            # Expand neighbours
+            for new_state, action in self.get_neighbors(
+                current_pos,
+                grid_size,
+                walls
+            ):
+
+                if new_state in reached_states:
+                    continue
+
+                # Every move costs 1
+                new_g = g_cost + 1
+
+                if heuristic_type == "euclidean":
+
+                    new_h = self.euclidean_distance(
+                        new_state,
+                        goal_pos
+                    )
+
+                else:
+
+                    new_h = self.manhattan_distance(
+                        new_state,
+                        goal_pos
+                    )
+
+                new_f = new_g + new_h
+
+                new_path = (
+                    path_taken + [action]
+                )
+
+                heapq.heappush(
+                    frontier,
+                    (
+                        new_f,
+                        new_g,
+                        new_state,
+                        new_path
+                    )
+                )
+
+        return []
     def sense_and_act(self, percept):
 
         current_position = tuple(
@@ -199,10 +319,25 @@ class SearchAgent:
                     grid_size,
                     walls
                 )
+            
+            elif self.active_algo == "AStar":
+
+                self.plan = self.astar_search(
+                    current_position,
+                    goal,
+                    walls,
+                    grid_size,
+                    heuristic_type="euclidean"  # Change to "manhattan" if desired
+                )
 
             print("Plan:", self.plan)
 
+
         if self.plan:
             return self.plan.pop(0)
+        
 
         return "Stay"
+
+
+      
