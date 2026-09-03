@@ -327,7 +327,7 @@ class SearchAgent:
                     goal,
                     walls,
                     grid_size,
-                    heuristic_type="euclidean"  # Change to "manhattan" if desired
+                    heuristic_type="euclidean"  # Change to "manhattan" if desired 
                 )
 
             print("Plan:", self.plan)
